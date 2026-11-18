@@ -128,8 +128,10 @@ ViewWithMonitor(jbs_key, label) {
     global g_ih, CHORD_TIMEOUT, JBS_LOAD_TIMEOUT, g_poll_label, g_pre_typed
     g_ih := InputHook("T" CHORD_TIMEOUT)
     g_ih.KeyOpt("{a}{d}{Escape}{Space}", "ES")
+    g_ih.MinSendLevel := 1  ; ignore our own SendEvent — otherwise the hook eats ^!l and JBS never sees it
     g_ih.Start()
     DebugLog("ViewWithMonitor label=" label " hook_started")
+    t0 := A_TickCount
     SendEvent jbs_key
     ShowDualNotifications("a=left   d=right", CHORD_TIMEOUT * 1000)
 
@@ -137,7 +139,7 @@ ViewWithMonitor(jbs_key, label) {
     g_pre_typed := false
     SetTimer(_PollPreTyped, 100)
 
-    ; JBS silently drops hotkeys while busy swapping/scanning, so resend until the dialog shows
+    ; Fallback resend in case JBS misses the hotkey (real 2026-11-18 cause was our own hook eating ^!l — see MinSendLevel)
     found := false
     deadline := A_TickCount + JBS_LOAD_TIMEOUT * 1000
     while A_TickCount < deadline {
@@ -158,13 +160,14 @@ ViewWithMonitor(jbs_key, label) {
         return
     }
     SetTimer(_PollPreTyped, 0)
-    DebugLog("ViewWithMonitor label=" label " dialog_found hook_reason=" g_ih.EndReason)
+    DebugLog("ViewWithMonitor label=" label " dialog_found after_ms=" (A_TickCount - t0) " hook_reason=" g_ih.EndReason)
     SetWinDelay -1
     WinActivate "Select Background"
     ; JBS busy (photo scan) delays the dialog past the key window — re-arm instead of aborting
     if g_ih.EndReason = "Timeout" {
         g_ih := InputHook("T" CHORD_TIMEOUT)
         g_ih.KeyOpt("{a}{d}{Escape}{Space}", "ES")
+        g_ih.MinSendLevel := 1  ; ignore our own SendEvent — otherwise the hook eats ^!l and JBS never sees it
         g_ih.Start()
         ShowDualNotifications("a=left   d=right", CHORD_TIMEOUT * 1000)
         DebugLog("ViewWithMonitor label=" label " hook_rearmed")
