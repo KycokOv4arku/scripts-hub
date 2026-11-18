@@ -86,6 +86,7 @@ WaitKey(timeout := 10) {
     g_ih.KeyOpt("{a}{b}{c}{d}{e}{f}{g}{h}{i}{j}{k}{l}{m}{n}{o}{p}{q}{r}{s}{t}{u}{v}{w}{x}{y}{z}{Escape}{Space}", "ES")
     g_ih.Start()
     g_ih.Wait()
+    DebugLog("WaitKey reason=" g_ih.EndReason " endkey=" g_ih.EndKey " input=" g_ih.Input)
     key := (g_ih.EndReason = "EndKey") ? StrLower(g_ih.EndKey) : ""
     g_ih := 0
     return key
@@ -111,6 +112,14 @@ _PollPreTyped() {
         g_pre_typed := true
         ShowDualNotifications("queued: " g_poll_label " → " (StrLower(g_ih.EndKey) = "a" ? "left" : "right"), (JBS_LOAD_TIMEOUT + 5) * 1000)
     }
+}
+
+; WinForms ClassNN suffix (e.g. ".app.0.2bf8098_r6_ad11") varies per build, so match by substring
+FindListView(win) {
+    for c in WinGetControls(win)
+        if InStr(c, "SysListView32")
+            return c
+    throw Error("ListView not found")
 }
 
 ; Opens JBS dialog, waits for a/d to pick left/right monitor.
@@ -151,7 +160,18 @@ ViewWithMonitor(jbs_key, label) {
         return
     }
     WinActivate "Select Background"
-    SendEvent (key = "a") ? "{Tab}{Tab}{Right}{Left}{Enter}" : "{Tab}{Tab}{Right}{Enter}"
+    ; JBS 6.2+ dropped the ListView from the Tab order, so focus it directly.
+    ; Item order: first = left monitor, second = right.
+    try {
+        ControlFocus FindListView("Select Background"), "Select Background"
+        SendEvent (key = "a") ? "{Home}" : "{Home}{Right}"
+        Sleep 50
+        ControlClick "OK", "Select Background"
+    } catch as e {
+        DebugLog("ViewWithMonitor select_failed err=" e.Message)
+        ShowDualNotifications("JBS select failed")
+        return
+    }
     ShowDualNotifications("JBS " label " " (key = "a" ? "left" : "right"))
 }
 
