@@ -432,14 +432,22 @@ ShowToast(msg, textColor := "FFFFFF", duration := 1500) {
 BlockOtherKeys()
 BlockOtherKeys() {
     global lastToast := 0
-    keysToBlock := "34567890-=yhujiklopt;cvbnm,./[]\'grf``"
+    ; Scan codes, not chars: punctuation like "[" has no VK under RU layout → "Invalid key name"
+    ; Physical keys: 3-0 - = | t y u i o p [ ] | g h j k l ; ' \ | c v b n m , . / | ` | r f
+    keysToBlock := [
+        "SC004", "SC005", "SC006", "SC007", "SC008", "SC009", "SC00A", "SC00B", "SC00C", "SC00D",
+        "SC014", "SC015", "SC016", "SC017", "SC018", "SC019", "SC01A", "SC01B",
+        "SC022", "SC023", "SC024", "SC025", "SC026", "SC027", "SC028", "SC02B",
+        "SC02E", "SC02F", "SC030", "SC031", "SC032", "SC033", "SC034", "SC035",
+        "SC029", "SC013", "SC021"
+    ]
     HotIf (*) => mouseLayerActive
         && !g_oslActive
         && !IsBlockedAppActive()
         && !GetKeyState("LWin", "P") && !GetKeyState("RWin", "P")
         && !GetKeyState("Alt", "P") && !GetKeyState("Ctrl", "P")
-    loop parse keysToBlock {
-        Hotkey "*" A_LoopField, (*) => (A_TickCount - lastToast > 500 ? (lastToast := A_TickCount, ShowToast(
+    for sc in keysToBlock {
+        Hotkey "*" sc,(*) => (A_TickCount - lastToast > 500 ? (lastToast := A_TickCount, ShowToast(
             "MOUSE MODE: ON", "ff00ff")) : "")
     }
     HotIf
