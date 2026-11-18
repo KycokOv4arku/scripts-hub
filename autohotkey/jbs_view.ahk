@@ -25,7 +25,7 @@ JBS_CLEAR_KEY := "^!p"  ; clear background
 JBS_SETTINGS_KEY := "^!o"  ; show settings
 
 CHORD_TIMEOUT := 10    ; seconds; user input wait + matching popup duration
-JBS_LOAD_TIMEOUT := 30 ; seconds; max wait for JBS dialog to appear
+JBS_LOAD_TIMEOUT := 60 ; seconds; total wait while resending the hotkey
 
 g_ih := 0
 g_notifLeft := 0
@@ -137,7 +137,18 @@ ViewWithMonitor(jbs_key, label) {
     g_pre_typed := false
     SetTimer(_PollPreTyped, 100)
 
-    if !WinWait("Select Background", , JBS_LOAD_TIMEOUT) {
+    ; JBS silently drops hotkeys while busy swapping/scanning, so resend until the dialog shows
+    found := false
+    deadline := A_TickCount + JBS_LOAD_TIMEOUT * 1000
+    while A_TickCount < deadline {
+        if WinWait("Select Background", , 3) {
+            found := true
+            break
+        }
+        DebugLog("ViewWithMonitor label=" label " resend_hotkey")
+        SendEvent jbs_key
+    }
+    if !found {
         SetTimer(_PollPreTyped, 0)
         try g_ih.Stop()
         g_ih := 0
@@ -150,6 +161,14 @@ ViewWithMonitor(jbs_key, label) {
     DebugLog("ViewWithMonitor label=" label " dialog_found hook_reason=" g_ih.EndReason)
     SetWinDelay -1
     WinActivate "Select Background"
+    ; JBS busy (photo scan) delays the dialog past the key window — re-arm instead of aborting
+    if g_ih.EndReason = "Timeout" {
+        g_ih := InputHook("T" CHORD_TIMEOUT)
+        g_ih.KeyOpt("{a}{d}{Escape}{Space}", "ES")
+        g_ih.Start()
+        ShowDualNotifications("a=left   d=right", CHORD_TIMEOUT * 1000)
+        DebugLog("ViewWithMonitor label=" label " hook_rearmed")
+    }
     g_ih.Wait()
     key := (g_ih.EndReason = "EndKey") ? StrLower(g_ih.EndKey) : ""
     g_ih := 0
@@ -171,6 +190,11 @@ ViewWithMonitor(jbs_key, label) {
         DebugLog("ViewWithMonitor select_failed err=" e.Message)
         ShowDualNotifications("JBS select failed")
         return
+    }
+    ; A resend racing the first press can spawn a second dialog — close the stray
+    if WinWait("Select Background", , 1) {
+        DebugLog("ViewWithMonitor label=" label " closed_duplicate_dialog")
+        WinClose "Select Background"
     }
     ShowDualNotifications("JBS " label " " (key = "a" ? "left" : "right"))
 }
