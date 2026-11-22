@@ -47,6 +47,7 @@ build/
 regedit/
 .claude/*
 !.claude/CLAUDE.md
+CLAUDE.local.md
 
 autohotkey/*.ini
 TODO.md
