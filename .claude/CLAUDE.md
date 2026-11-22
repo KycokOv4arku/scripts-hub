@@ -6,7 +6,7 @@
 scripts-hub/
   TODO.md           ← single backlog for the whole repo (root, not per-subdir)
   autohotkey/       ← PRIMARY — most active work happens here
-    make_all_ahk_run_on_startup.ps1
+    autostart.ahk, register_startup_tasks.ps1   ← logon startup (see Startup)
     toggle_apps.ahk, yandex_music_remap.ahk, ...
   python/, pwsh/, browser-extensions/, regedit/, tempermonkey/
                     ← sparse, mostly stale — occasional one-offs
@@ -117,16 +117,17 @@ All icons are at `D:\YandexDisk\images\Icons\` — this is outside the repo (Yan
 
 1. At session start: set `DEBUG_MODE := true`, restart the script.
 2. After each change that's ready to test: restart the script so `#SingleInstance Force` kills the old instance.
-   Restart command: `Start-Process "autohotkey/<script>.ahk"` (relative path works — don't cd, working dir is already repo root)
+   Restart command: `Start-Process "D:\yd\gd\cs\scripts-hub\autohotkey\<script>.ahk"`. Always use the absolute `D:\yd` spelling, never a relative path. Startup launches from `D:\yd` while the session CWD is `D:\yandexdisk`, and `#SingleInstance` compares path strings, so a relative restart leaves two live instances.
 3. Before committing: set `DEBUG_MODE := false`, restart once more — user keeps using the production build.
 
 Never commit with `DEBUG_MODE := true`.
 
 ## Startup
 
-`autohotkey/make_all_ahk_run_on_startup.ps1` registers AHK scripts to run at login via Task Scheduler.
-Run with: `pwsh autohotkey/make_all_ahk_run_on_startup.ps1`
-When adding a new AHK script that should persist, add it there.
+The `Startup 1 AHK` logon task runs `autohotkey/autostart.ahk`, which launches every script in its `scripts` list. When adding a new AHK script that should persist, add it to that list.
+Re-register the AHK logon task with `pwsh D:\yd\gd\cs\scripts-hub\autohotkey\register_startup_tasks.ps1`. It forces the `D:\yd` spelling into the task.
+Other apps' logon tasks are registered from the private machine-config repo (`D:\yd\gd\cs\.config\startup\`). Keep them out of this public repo.
+Don't put AHK scripts in the Startup folder: Explorer runs those items ~30 s apart, and a second launch would double-start every script.
 
 ## Backlog
 

@@ -12,6 +12,14 @@ To get started:
 
 ---
 
+### Autostart
+
+`register_startup_tasks.ps1` registers a logon task that runs `autostart.ahk` 5 s after
+logon, ahead of Explorer's slow Startup folder. `autostart.ahk` starts every script in its
+list. To autostart a new script, add it to that list.
+
+---
+
 ### Quick overview and usage for each:
 
 - **`adjust_window_transparenc.ahk`**
