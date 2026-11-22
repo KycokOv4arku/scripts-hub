@@ -2,14 +2,16 @@
 # Reconnects Wi-Fi at logon if auto-connect fails to trigger after reboot
 # Exponential backoff: delay = 2^attempt, capped at 10min
 #
-# --- Register scheduled task (run once) ---
-# schtasks /create /tn "Wifi_Reconnect" /tr "C:\Users\kycok\AppData\Local\Microsoft\WindowsApps\wt.exe -w new nt pwsh -nol -nop -File `"D:\YandexDisk\gd\cs\scripts-hub\pwsh\wifi_reconnect.ps1`"" /sc onlogon /rl highest /f
+# --- Register scheduled task (run once, from an elevated shell) ---
+# conhost --headless = no window at all. Launching via wt.exe used to open a visible
+# admin WT window at logon, which AHK transparency scripts then choked on (UIPI).
+# schtasks /create /tn "WifiReconnect" /tr "C:\Windows\System32\conhost.exe --headless `"C:\Program Files\PowerShell\7\pwsh.exe`" -nol -nop -noni -File `"D:\yd\gd\cs\scripts-hub\pwsh\wifi_reconnect.ps1`"" /sc onlogon /rl highest /f
 #
 # --- Verify ---
-# schtasks /query /tn "Wifi_Reconnect" /fo csv /v
+# schtasks /query /tn "WifiReconnect" /fo csv /v
 #
 # --- Test manually ---
-# schtasks /run /tn "Wifi_Reconnect"
+# schtasks /run /tn "WifiReconnect"
 #
 # --- Log ---
 # Get-Content "D:\YandexDisk\gd\cs\scripts-hub\pwsh\wifi_reconnect.log" -Tail 20

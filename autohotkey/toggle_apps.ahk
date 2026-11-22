@@ -129,7 +129,7 @@ RecoverHiddenWindows() {
                         WinMaximize hwnd
                     else
                         WinRestore hwnd
-                    WinSetTransparent(240, hwnd)
+                    try WinSetTransparent(240, hwnd)  ; elevated windows refuse (UIPI, error 5)
                 }
                 DebugLog("  hwnd=" Format("0x{:X}", hwnd) " exists=1 action=show")
                 restored++
@@ -230,7 +230,7 @@ ToggleMultiApp(exeName, exePath, handleName, activeName, stateName) {
                 else  ; Was normal
                     WinRestore hwnd
 
-                WinSetTransparent(240, hwnd)
+                try WinSetTransparent(240, hwnd)  ; elevated windows refuse (UIPI, error 5)
             }
         }
         Sleep 10
@@ -282,7 +282,8 @@ ToggleMultiApp(exeName, exePath, handleName, activeName, stateName) {
         for hwnd in visible {
             state := WinGetMinMax(hwnd)  ; Get current state
             WinHide hwnd
-            WinSetTransparent(240, hwnd)
+            ; try: an elevated window would throw here and abort the loop before SaveAppState
+            try WinSetTransparent(240, hwnd)
             %handleName%.Push(hwnd)
             %stateName%.Push(state)  ; Store state
         }
