@@ -149,6 +149,9 @@ CheckFullscreen() {
         } else if (currentTitle != lastTitle) {
             UpdateOverlayText(currentTitle)
         }
+        ; Windows can bury the topmost overlay under fullscreen IG, and Show(NoActivate) never re-raises it
+        if overlayVisible
+            WinSetAlwaysOnTop(1, overlayGui)
     } else {
         HideOverlay()
     }
