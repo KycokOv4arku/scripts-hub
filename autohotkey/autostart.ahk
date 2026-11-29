@@ -1,4 +1,4 @@
-#Requires AutoHotkey v2.0
+﻿#Requires AutoHotkey v2.0
 #NoTrayIcon
 ; Started at logon by the "Startup 1 AHK" task (register_startup_tasks.ps1).
 ; Explorer's Startup folder launches items ~30 s apart and only after the Run keys,
@@ -12,6 +12,7 @@ scripts := [
     "mouse_layer\mouse_layer.ahk",
     "search_clipboard_image_yandex.ahk",
     "toggle_apps.ahk",
+    "vlc_playlist_nav.ahk",
     "yandex_music_remap.ahk"
 ]
 
