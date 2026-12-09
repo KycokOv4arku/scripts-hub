@@ -6,7 +6,7 @@
 .DESCRIPTION
     Pipeline:
       1. yt-dlp pulls best video+audio, remuxes to mp4.
-      2. vot-cli-live fetches the Yandex Russian voice-over track URL.
+      2. vot-cli (via npx) fetches the Yandex Russian voice-over track URL.
       3. curl downloads the voice-over.
       4. ffmpeg sidechain-compresses the original audio against the voice-over
          (auto-ducking) and mixes them; progress is rendered as an inline
@@ -68,8 +68,30 @@ try {
 
     # 4. Get Audio Link & Download
     Write-Host "🎤 Fetching Lively Voice URL..." -ForegroundColor Magenta
-    # We use npx to get the URL (--quiet outputs only the link)
-    $AudioUrl = npx -y vot-cli-live "$Url" --voice-style=live --quiet
+    # Live voice needs a token plus an explicit --lang, and some videos only
+    # answer as --lang=auto -> try live first, fall back to TTS.
+    $VotAttempts = @()
+    $VotToken = if ($env:YANDEX_OAUTH_TOKEN) { $env:YANDEX_OAUTH_TOKEN } else { $env:VOT_API_TOKEN }
+    if ($VotToken) { $VotToken = $VotToken.Trim().Trim('"') }
+    if ($VotToken) {
+        $VotAttempts += ,@{ Name = "live (en)"; Args = @("$Url", "--preview", "--no-visual", "--lively-voice", "--lang=en", "--api-token=$VotToken") }
+    }
+    $VotAttempts += ,@{ Name = "tts (auto)"; Args = @("$Url", "--preview", "--no-visual", "--lang=auto") }
+
+    $AudioUrl = $null
+    $VotErrors = @()
+    foreach ($Attempt in $VotAttempts) {
+        $Lines = & npx -y vot-cli@latest @($Attempt.Args) 2>&1
+        $AudioUrl = $Lines | Where-Object { "$_" -match '^https://' } | Select-Object -Last 1
+        if ($AudioUrl) { Write-Host "   └─ track: $($Attempt.Name)" -ForegroundColor DarkGray; break }
+        $LastLine = "$($Lines | Select-Object -Last 1)".Trim()
+        Write-Host "   └─ $($Attempt.Name) failed: $LastLine" -ForegroundColor DarkYellow
+        $VotErrors += "$($Attempt.Name): $LastLine"
+    }
+    # A failed run leaves stdout empty; guard before Trim()
+    if (-not $AudioUrl) {
+        throw "vot-cli returned no audio URL. Attempts: $($VotErrors -join ' | ')"
+    }
     $AudioUrl = $AudioUrl.Trim()
 
     if ($AudioUrl -notmatch "^http") {
