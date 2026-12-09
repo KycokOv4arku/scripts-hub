@@ -211,6 +211,12 @@ ViewWithMonitor(jbs_key, label) {
 #HotIf !WinActive("ahk_exe overwatch.exe")
 #v:: {
     global JBS_PREV_KEY, JBS_CUR_KEY, JBS_NEXT_KEY, JBS_CLEAR_KEY, JBS_SETTINGS_KEY
+    ; Windows silently drops slow LL hooks (lag, sleep/resume) — #v still fires via RegisterHotkey,
+    ; but InputHook goes deaf and every chord times out as "JBS abort". Force-reinstall each time.
+    InstallKeybdHook(true, true)
+    InstallMouseHook(true, true)
+    ; The fresh hook never saw Win go down, so it won't mask the Win-up and Start opens — mask it here
+    SendEvent "{Blind}{vkE8}"
     DebugLog("#v chord_start")
     ShowDualNotifications("a - view prev`ns - view cur`nd - next`nc - clear`nb - settings", CHORD_TIMEOUT * 1000)
     key := WaitKey(CHORD_TIMEOUT)
